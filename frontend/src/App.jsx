@@ -16,6 +16,7 @@ import {
 } from "chart.js";
 import annotationPlugin from "chartjs-plugin-annotation";
 import Login from "./Login";
+import GeoBoundariesLayer from "./GeoBoundariesLayer";
 
 ChartJS.register(
   CategoryScale, LinearScale, PointElement,
@@ -2857,7 +2858,7 @@ function getPanelHost(btn, compact) {
 }
 const IN_MAP_PANEL_STYLE = {
   position: "absolute", left: 8, bottom: 48,
-  width: 146, // 4 buttons (32px) + 3 gaps (6px): left edge on Base map, right edge on Fullscreen
+  width: 184, // 5 buttons (32px) + 4 gaps (6px): left edge on Base map, right edge on Fullscreen
   maxHeight: "calc(100% - 56px)",
 };
 
@@ -3189,6 +3190,11 @@ function HazardLegendCard({ overlay, isLight, compact = false, failed = false })
   );
 }
 
+const BoundaryIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 6l6-3l6 3l6-3v15l-6 3l-6-3l-6 3z"/><path d="M9 3v15"/><path d="M15 6v15"/>
+  </svg>
+);
 const CenterIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <circle cx="12" cy="12" r="3"/>
@@ -3458,6 +3464,7 @@ function FsDrawer({
           <div className="fs-dr-sec">
             <div className="fs-dr-sec-title">Details</div>
             <div className="fs-dr-kv"><span>Location</span><strong>{f.location || "—"}</strong></div>
+            {f.barangay && <div className="fs-dr-kv"><span>Barangay</span><strong>{f.barangay}</strong></div>}
             {info.installed && <div className="fs-dr-kv"><span>Installed</span><strong>{info.installed}</strong></div>}
             {info.hw && <div className="fs-dr-kv"><span>Hardware</span><strong>{info.hw}</strong></div>}
             {info.sw && <div className="fs-dr-kv"><span>Software</span><strong>{info.sw}</strong></div>}
@@ -4103,7 +4110,7 @@ function ManualFewsCard({ m, canControl, token, manualEditing, setManualEditing,
         </div>
       </div>
 
-      <div className={`uc-stats-row ${ed ? "uc-stats-editing" : ""}`}>
+      <div className={`uc-stats-row ${ed ? "uc-stats-editing" : "uc-stats-4"}`}>
         <div className="uc-stat uc-stat-wide">
           <span className="uc-stat-label">Coordinates</span>
           {ed ? (
@@ -4114,6 +4121,10 @@ function ManualFewsCard({ m, canControl, token, manualEditing, setManualEditing,
                 onChange={e => setManualEditing(prev => ({ ...prev, [m.id]: { ...prev[m.id], longitude: e.target.value } }))} />
             </div>
           ) : <span className="uc-stat-val" style={{ fontFamily:"var(--mono)", fontSize:10 }}>{fmtCoord(m.latitude)}, {fmtCoord(m.longitude)}</span>}
+        </div>
+        <div className="uc-stat uc-stat-wide">
+          <span className="uc-stat-label">Barangay</span>
+          <span className="uc-stat-val">{m.barangay ? m.barangay.replace(/^Barangay\s+/i, "") : "—"}</span>
         </div>
         <div className="uc-stat">
           <span className="uc-stat-label">Installed</span>
@@ -4391,7 +4402,7 @@ function UnitControlPage({ allFews, manualFews, fews1Connected, userRole, userNa
                 </div>
               </div>
 
-              <div className={`uc-stats-row ${ed ? "uc-stats-editing" : ""}`}>
+              <div className={`uc-stats-row ${ed ? "uc-stats-editing" : "uc-stats-4 uc-stats-live"}`}>
                 <div className="uc-stat">
                   <span className="uc-stat-label">Water Level</span>
                   <span className="uc-stat-val" style={{ color: isActuallyLive ? cfg.color : "var(--text-3)" }}>
@@ -4401,6 +4412,10 @@ function UnitControlPage({ allFews, manualFews, fews1Connected, userRole, userNa
                 <div className="uc-stat">
                   <span className="uc-stat-label">Coordinates</span>
                   <span className="uc-stat-val" style={{ fontFamily:"var(--mono)", fontSize:10 }}>{fmtCoord(f.lat)}, {fmtCoord(f.lng)}</span>
+                </div>
+                <div className="uc-stat uc-stat-wide">
+                  <span className="uc-stat-label">Barangay</span>
+                  <span className="uc-stat-val">{f.barangay ? f.barangay.replace(/^Barangay\s+/i, "") : "—"}</span>
                 </div>
                 <div className="uc-stat uc-stat-wide">
                   <span className="uc-stat-label">Installed</span>
@@ -6245,6 +6260,7 @@ export default function App() {
           ...fews1,
           lat: fews1Live.latitude,
           lng: fews1Live.longitude,
+          barangay: fews1Live.barangay,
         };
         if (isHardwareOnline) {
           fews1 = {
@@ -6258,6 +6274,7 @@ export default function App() {
         id:            m.device_id,
         name:          m.name,
         location:      m.location,
+        barangay:      m.barangay,
         lat:           m.latitude,
         lng:           m.longitude,
         isLive:        false,
@@ -6329,6 +6346,9 @@ export default function App() {
     useEffect(() => { setOverlayFail({ dash: false, fs: false }); }, [overlayId]);
     // Any logout (button, expired token, or another tab) turns the overlay off
     useEffect(() => { if (!isLoggedIn) setOverlayId(null); }, [isLoggedIn]);
+    // Barangay borders on both maps. Not saved; off after reload or logout.
+    const [showBoundaries, setShowBoundaries] = useState(false);
+    useEffect(() => { if (!isLoggedIn) setShowBoundaries(false); }, [isLoggedIn]);
 
     // Follow the saved preference: covers login, logout (normalizeUser({}) gives
     // the default again), and a change made on another device via the profile poll.
@@ -6651,6 +6671,7 @@ const waterChartOptions = useMemo(() => ({
             </strong>
           </div>
           <div className="rsb-stat"><span>Location</span><strong>{f.location || "—"}</strong></div>
+          {f.barangay && <div className="rsb-stat"><span>Barangay</span><strong>{f.barangay}</strong></div>}
           <div className="rsb-stat">
             <span>Coordinates</span>
             <strong style={{ fontFamily: "var(--mono)", fontSize: 10 }}>{fmtCoord(f.lat)}, {fmtCoord(f.lng)}</strong>
@@ -6698,6 +6719,7 @@ const waterChartOptions = useMemo(() => ({
           <span>Critical at</span>
           <strong style={{ color: "var(--red)" }}>{formatWaterLevel(thresholds.danger, user.unit_preference)}</strong>
         </div>
+        {f.barangay && <div className="rsb-stat"><span>Barangay</span><strong>{f.barangay}</strong></div>}
         <div className="rsb-stat">
           <span>Coordinates</span>
           <strong style={{ fontFamily: "var(--mono)", fontSize: 10 }}>{f.lat}, {f.lng}</strong>
@@ -7095,6 +7117,10 @@ const waterChartOptions = useMemo(() => ({
                   <div className="map-ctrl-group">
                     <MapSwitcher value={baseMapId} onChange={handleBaseMapChange} compact />
                     <HazardSwitcher value={baseMapId} overlay={overlayId} onOverlayChange={setOverlayId} showLegend={false} compact failed={overlayFail.dash} />
+                    <button type="button" className={`map-ctrl-btn map-ctrl-boundary ${showBoundaries ? "map-ctrl-btn-active" : ""}`}
+                      onClick={() => setShowBoundaries(v => !v)} title="Barangay boundaries" aria-label="Barangay boundaries" aria-pressed={showBoundaries}>
+                      <BoundaryIcon />
+                    </button>
                     <button className="map-ctrl-btn" onClick={handleDashCenter} title="Center map" aria-label="Center map">
                       <CenterIcon />
                     </button>
@@ -7111,6 +7137,15 @@ const waterChartOptions = useMemo(() => ({
                     <BaseMapLayers mapId={baseMapId} />
                     <HazardOverlayLayer overlayId={overlayId} onStatus={bad => setOverlayFail(p => p.dash === bad ? p : { ...p, dash: bad })} />
                     <MapRefSetter mapRef={dashMapRef} />
+                    <GeoBoundariesLayer
+                      selected={selectedStation?.barangay}
+                      showAll={showBoundaries}
+                      surge={overlayId === "surge"}
+                      isLight={baseMapIsLight}
+                      padTop={overlayId && isMobileViewport() ? 40 : 8}
+                      padLeft={overlayId && !isMobileViewport() ? 180 : 8}
+                      padBottom={44}
+                    />
                     <HideLeafletPrefix />
                     <MapResizeWatcher />
                     <FlyToStation fews={selectedStation} />
@@ -7356,6 +7391,18 @@ const waterChartOptions = useMemo(() => ({
                     <BaseMapLayers mapId={baseMapId} />
                     <HazardOverlayLayer overlayId={overlayId} onStatus={bad => setOverlayFail(p => p.fs === bad ? p : { ...p, fs: bad })} />
                     <MapRefSetter mapRef={fsMapRef} />
+                    <GeoBoundariesLayer
+                      selected={allFews.find(f => f.id === fsSelectedFEWS)?.barangay}
+                      showAll={showBoundaries}
+                      surge={overlayId === "surge"}
+                      isLight={baseMapIsLight}
+                      padTop={isMobileViewport() ? 100 : 64}
+                      padLeft={overlayId && !isMobileViewport() ? 442 : 8}
+                      padRight={fsDrawerOpen && !isMobileViewport() ? FS_DRAWER_PAD : 8}
+                      padBottom={isMobileViewport()
+                        ? (fsDrawerOpen ? Math.round(window.innerHeight * FS_SHEET_VH) + 56 : 90)
+                        : 72}
+                    />
                     <HideLeafletPrefix />
                     <FsMarkerPanes />
                     <ZoomWatcher onZoom={setFsZoom} />
@@ -7448,6 +7495,10 @@ const waterChartOptions = useMemo(() => ({
                   <div className="map-ctrl-group map-ctrl-group-fs">
                     <MapSwitcher value={baseMapId} onChange={handleBaseMapChange} lightPanel onOpen={closeSheetForPanel} />
                     <HazardSwitcher value={baseMapId} overlay={overlayId} onOverlayChange={setOverlayId} showLegend={false} lightPanel failed={overlayFail.fs} onOpen={closeSheetForPanel} />
+                    <button type="button" className={`map-ctrl-btn map-ctrl-boundary ${showBoundaries ? "map-ctrl-btn-active" : ""}`}
+                      onClick={() => setShowBoundaries(v => !v)} title="Barangay boundaries" aria-label="Barangay boundaries" aria-pressed={showBoundaries}>
+                      <BoundaryIcon />
+                    </button>
                     <button className="map-ctrl-btn" onClick={handleFsCenter} title="Center map" aria-label="Center map">
                       <CenterIcon />
                     </button>

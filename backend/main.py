@@ -538,6 +538,27 @@ def update_sms_enabled(user_id: int, req: SmsEnabledRequest, admin=Depends(requi
         cur.close()
         release_db(conn)
 
+# FEWS 1 barangay: same rule as the manual stations, looked up again only when the coordinates change
+_fews1_barangay = {"key": None, "name": None}
+
+def lookup_fews1_barangay(conn, cur, lat, lng):
+    if lat is None or lng is None:
+        return None
+    try:
+        key = (round(float(lat), 4), round(float(lng), 4))
+        if key != _fews1_barangay["key"]:
+            cur.execute(
+                "SELECT barangay FROM public.barangay_for_point(%s, %s)",
+                (float(lat), float(lng)),
+            )
+            row = cur.fetchone()
+            _fews1_barangay.update(key=key, name=row["barangay"] if row else None)
+        return _fews1_barangay["name"]
+    except Exception as e:
+        print(f"[GEO] FEWS 1 barangay lookup failed: {e}")
+        conn.rollback()  # a geofence failure must never block the reading
+        return None
+
 # --- SENSOR DATA ---
 
 @app.get("/data/latest")
@@ -556,6 +577,9 @@ def latest():
             key = row["device_id"].lower().replace("-", "_").replace(" ", "_")
             result[key] = dict(row)
             result[key].pop("raw_cm", None)  # TEMP: the raw device value stays out of this public endpoint
+        fews1 = result.get("fews_1")
+        if fews1:
+            fews1["barangay"] = lookup_fews1_barangay(conn, cur, fews1.get("latitude"), fews1.get("longitude"))
         return result
     finally:
         cur.close()

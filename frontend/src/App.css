@@ -3561,6 +3561,44 @@ div.leaflet-container {
 }
 .fs-dot-sel { outline: 2px solid rgba(232, 234, 237, 0.55); outline-offset: 2px; }
 
+/* ── Boundary toggle: ON stays blue on hover, OFF doesn't stay lit after a tap ── */
+.map-ctrl-boundary.map-ctrl-btn-active,
+.map-ctrl-boundary.map-ctrl-btn-active:hover { color: var(--blue); }
+@media (hover: none) {
+  .map-ctrl-boundary:not(.map-ctrl-btn-active):hover { background: rgba(23, 23, 26, 0.92); color: #9aa0a8; }
+  .map-fullscreen-inner.map-is-light .map-ctrl-boundary:not(.map-ctrl-btn-active):hover { background: rgba(255, 255, 255, 0.88); color: #475569; }
+}
+/* no focus box around a clicked barangay */
+path.leaflet-interactive:focus:not(:focus-visible) { outline: none; }
+
+/* ── Barangay boundary label ── */
+.geo-lb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 8px;
+  color: #f8fafc;
+  background: rgba(23, 23, 26, 0.94);
+  border: 1px solid rgba(45, 212, 191, 0.6);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+.map-is-light .geo-lb {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(37, 99, 235, 0.45);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+}
+@media (max-width: 768px) {
+  .geo-lb { font-size: 11px; }
+}
+
 /* ── Fullscreen station drawer ── */
 :root { --fs-dr-w: clamp(280px, 22vw, 340px); --fs-gap: 24px; }
 @media (max-width: 768px) { :root { --fs-dr-w: min(86vw, 340px); --fs-gap: 12px; } }
@@ -3724,7 +3762,7 @@ div.leaflet-container {
 /* Status pill — bottom left, right of the two buttons */
 .map-fs-pill {
   position: absolute;
-  left:   calc(var(--fs-gap) + 176px + env(safe-area-inset-left, 0px)); /* 4 buttons (36px each) + gaps (8px) */
+  left:   calc(var(--fs-gap) + 220px + env(safe-area-inset-left, 0px)); /* 5 buttons (36px each) + gaps (8px) */
   bottom: calc(var(--fs-gap) + env(safe-area-inset-bottom, 0px));
   z-index: 1000;
   height: 36px;
@@ -4060,7 +4098,7 @@ body:has(.msw-panel) .hz-legend-card { visibility: hidden; transition-delay: 0s;
   left:   calc(var(--fs-gap) + env(safe-area-inset-left, 0px));
   bottom: calc(var(--fs-gap) + 44px + env(safe-area-inset-bottom, 0px)); /* button (36px) + gap (8px) */
   z-index: 1000;
-  width: 366px; /* lines up with the right edge of the status pill */
+  width: 410px; /* lines up with the right edge of the status pill */
   max-width: calc(100vw - 2 * var(--fs-gap));
   padding: 10px 12px;
   background: rgba(23, 23, 26, 0.94);
@@ -4074,7 +4112,7 @@ body:has(.msw-panel) .hz-legend-card { visibility: hidden; transition-delay: 0s;
 .map-wrap .hz-legend-card {
   left: 8px;
   bottom: 44px; /* button (28px) + gaps (8px each) */
-  width: 130px; /* card's left edge (8px) to the Fullscreen button's right edge: 4 buttons x 28px + 3 gaps x 6px */
+  width: 164px; /* card's left edge (8px) to the Fullscreen button's right edge: 5 buttons x 28px + 4 gaps x 6px */
   padding: 8px;
 }
 .map-wrap .hz-legend-card .msw-legend-row { gap: 6px; }
@@ -4124,6 +4162,7 @@ body:has(.msw-panel) .hz-legend-card { visibility: hidden; transition-delay: 0s;
    the card above the buttons, and hides it while the station sheet is open (the sheet would cover it). */
 @media (max-width: 768px) {
   .map-wrap .hz-legend-card { display: none; }
+  .hz-legend-card { width: 366px; }
   .map-fullscreen-inner.fs-drawer-open .hz-legend-card { visibility: hidden; transition-delay: 0s; }
 }
 
@@ -4637,4 +4676,31 @@ body:has(.ss-overlay) .main { overflow: hidden; }
   .ss-row-manual .ss-lv { display: none; }
 
   .ss-note { font-size: 10px; }
+}
+
+/* Unit Control, phone: the first four cells share one row, the rest stay full width.
+   Manual: Coordinates, Barangay, Installed, Status. Live: Water Level, Coordinates, Barangay, Installed.
+   Not applied in edit mode (that has its own rules). */
+@media (max-width: 768px) {
+  .uc-stats-row.uc-stats-4 {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.4fr);
+  }
+  .uc-stats-row.uc-stats-4 .uc-stat {
+    grid-column: auto;
+    min-width: 0;
+    padding: 10px 8px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .uc-stats-row.uc-stats-4 .uc-stat:nth-child(4) { border-right: none; }
+  .uc-stats-row.uc-stats-4 .uc-stat:nth-child(n+5) { grid-column: 1 / -1; border-right: none; }
+  .uc-stats-row.uc-stats-4 .uc-stat:last-child { border-bottom: none; }
+  .uc-stats-row.uc-stats-4 .uc-stat:nth-child(-n+4) .uc-stat-val { font-size: 10px; }
+}
+
+/* Unit Control, phone, live card only: more width for Water Level, less for Installed (the date wraps to two lines) */
+@media (max-width: 768px) {
+  .uc-stats-row.uc-stats-4.uc-stats-live {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 0.85fr);
+  }
 }
