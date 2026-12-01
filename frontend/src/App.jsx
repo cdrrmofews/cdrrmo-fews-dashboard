@@ -7139,6 +7139,8 @@ const waterChartOptions = useMemo(() => ({
                     <MapRefSetter mapRef={dashMapRef} />
                     <GeoBoundariesLayer
                       selected={selectedStation?.barangay}
+                      selectionKey={selectedFEWS}
+                      onPick={() => setSelectedFEWS(null)}
                       showAll={showBoundaries}
                       surge={overlayId === "surge"}
                       isLight={baseMapIsLight}
@@ -7393,6 +7395,8 @@ const waterChartOptions = useMemo(() => ({
                     <MapRefSetter mapRef={fsMapRef} />
                     <GeoBoundariesLayer
                       selected={allFews.find(f => f.id === fsSelectedFEWS)?.barangay}
+                      selectionKey={fsSelectedFEWS}
+                      onPick={() => setFsSelectedFEWS(null)}
                       showAll={showBoundaries}
                       surge={overlayId === "surge"}
                       isLight={baseMapIsLight}

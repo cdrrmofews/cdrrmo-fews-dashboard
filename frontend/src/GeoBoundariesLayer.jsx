@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
 
@@ -24,11 +24,20 @@ const clamp = (v, min, max) => (min > max ? (min + max) / 2 : Math.min(Math.max(
 // Boundaries sit above the tiles and below the markers. The pad* values are the px of the map
 // covered by other things (drawer, sheet, buttons), so the label stays out from under them.
 export default function GeoBoundariesLayer({
-  selected, showAll = false, isLight = false, surge = false, padTop = 8, padRight = 8, padBottom = 8, padLeft = 8,
+  selected, selectionKey = null, onPick, showAll = false, isLight = false, surge = false, padTop = 8, padRight = 8, padBottom = 8, padLeft = 8,
 }) {
   const map = useMap();
   const [clicked, setClicked] = useState(null);
   const [hovered, setHovered] = useState(null);
+  // the click handler lives inside an effect, so it reads these through refs to avoid stale values
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const onPickRef = useRef(onPick);
+  onPickRef.current = onPick;
+
+  // Choosing a station drops the barangay tapped before. Going to "no station" does not clear it,
+  // because that is exactly what tapping a barangay does.
+  useEffect(() => { if (selectionKey != null) setClicked(null); }, [selectionKey]);
 
   // Dashed city outline
   useEffect(() => {
@@ -65,7 +74,9 @@ export default function GeoBoundariesLayer({
             const { name } = feature.properties;
             l.on("click", (e) => {
               e.originalEvent.geoHit = true; // the click still reaches the map, so popups close as before
+              if (name === selectedRef.current) return; // the selected station's own barangay: nothing changes
               setClicked(c => (c === name ? null : name));
+              if (onPickRef.current) onPickRef.current(name); // a different barangay deselects the station
             });
             if (canHover) {
               l.on("mouseover", () => setHovered(name));
