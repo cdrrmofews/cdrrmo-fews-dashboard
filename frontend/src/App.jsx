@@ -17,6 +17,7 @@ import {
 import annotationPlugin from "chartjs-plugin-annotation";
 import Login from "./Login";
 import GeoBoundariesLayer from "./GeoBoundariesLayer";
+import StationDetailView from "./StationDetailView";
 
 ChartJS.register(
   CategoryScale, LinearScale, PointElement,
@@ -7277,7 +7278,7 @@ const waterChartOptions = useMemo(() => ({
               </div>
 
               {/* ─── STATION STATUS ─── */}
-              <StationStatusCard rows={statusRows} onExpand={(id) => setStatusView({ focus: id ?? null })} />
+              <StationStatusCard rows={statusRows} onExpand={(id) => setStatusView({ focus: id ?? null, detail: id != null })} />
             </main>
 
             <aside className="right-sidebar">
@@ -7515,9 +7516,39 @@ const waterChartOptions = useMemo(() => ({
             </div>
           )}
 
-          {statusView && (
+          {statusView && !statusView.detail && (
             <StationStatusModal rows={statusRows} focusId={statusView.focus} onClose={() => setStatusView(null)} />
           )}
+
+          {statusView?.detail && (() => {
+            const f = allFews.find(x => x.id === statusView.focus);
+            const row = statusRows.find(x => x.id === statusView.focus);
+            if (!f || !row) return null;
+            const src = f.isLive ? fews1Info : {};
+            const info = {
+              installed:   src.installed_date || f.installedDate,
+              hw:          src.hw_technician  || f.hw_technician,
+              sw:          src.sw_technician  || f.sw_technician,
+              description: cleanText(f.isLive ? src.description : f.description),
+            };
+            return (
+              <StationDetailView
+                key={f.id}
+                row={row}
+                station={f}
+                info={info}
+                thresholds={thresholds}
+                fmt={(cm) => formatWaterLevel(cm, user.unit_preference)}
+                lastSync={lastUpdatedStr}
+                today={todayStats[`fews_${f.id}`]}
+                coords={`${fmtCoord(f.lat)}, ${fmtCoord(f.lng)}`}
+                isLight={baseMapIsLight}
+                tiles={<><BaseMapLayers mapId={baseMapId} /><HideLeafletPrefix /></>}
+                onBack={() => setStatusView({ focus: f.id })}
+                onClose={() => setStatusView(null)}
+              />
+            );
+          })()}
 
         {activeNav === "Statistics"  && <StatisticsPage userRole={user.role} token={token} manualFews={manualFews} unitPref={user.unit_preference} thresholds={thresholds} thresholdsLoaded={thresholdsLoaded} showToast={showToast} />}
         {activeNav === "UnitControl" && <UnitControlPage allFews={allFews} manualFews={manualFews} fews1Connected={isHardwareOnline} userRole={user.role} userName={user.name} unitPreference={user.unit_preference} addLog={addLog} token={token} onThresholdSaved={(t) => setThresholds(t)} onManualUnitSaved={(updated) => setManualFews(prev => prev.map(m => m.device_id === updated.device_id ? updated : m))} />}
