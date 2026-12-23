@@ -31,7 +31,7 @@ function BarangayMask({ name, onFail }) {
         const fit = () => {
           map.invalidateSize({ animate: false });
           map.setMinZoom(0);
-          map.fitBounds(bounds, { padding: [24, 24], animate: false });
+          map.fitBounds(bounds, { padding: map.getSize().x < 500 ? [10, 10] : [24, 24], animate: false });
           map.setMinZoom(map.getZoom());
           map.setMaxBounds(bounds.pad(0.5));
         };
@@ -252,7 +252,7 @@ export default function StationDetailView({
 
         <div className="sd-body">
           <div className={`sd-map ${isLight ? "map-is-light" : ""}`}>
-            <MapContainer center={[station.lat, station.lng]} zoom={15} zoomControl={false} style={{ height: "100%", width: "100%" }}>
+            <MapContainer center={[station.lat, station.lng]} zoom={15} zoomControl={false} zoomSnap={window.innerWidth <= 900 ? 0.1 : 1} style={{ height: "100%", width: "100%" }}>
               {tiles}
               {station.barangay && <BarangayMask name={station.barangay} onFail={() => setGeoFailed(true)} />}
               <Marker position={[station.lat, station.lng]} icon={icon} interactive={false} />
@@ -334,8 +334,8 @@ export default function StationDetailView({
                     <strong>No water level sensor</strong>
                     <span>This station is checked on site.</span>
                     {changedAt && (
-                      <span className="sd-nosensor-date">
-                        {row.label === "SERVICEABLE" ? "Serviceable" : "Unserviceable"} since {fmtDay(changedAt)}
+                      <span className="sd-nosensor-date" style={{ "--c": row.color }}>
+                        <i />Marked {row.label === "SERVICEABLE" ? "serviceable" : "unserviceable"} on {fmtDay(changedAt)}
                       </span>
                     )}
                   </div>
