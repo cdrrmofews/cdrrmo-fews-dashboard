@@ -4713,7 +4713,11 @@ body:has(.ss-overlay) .main { overflow: hidden; }
 .sd-map { position: relative; isolation: isolate; min-height: 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
 .sd-map div.leaflet-container { background: #050506; }
 .sd-note { position: absolute; left: 10px; top: 10px; right: 10px; z-index: 800; padding: 8px 10px; border-radius: 8px; background: rgba(23,23,26,0.94); color: var(--amber); font-size: 11px; }
-.sd-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; }
+.sd-mk { position: relative; width: 20px; height: 20px; }
+.sd-dot { position: absolute; inset: 0; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45); }
+.sd-pulse { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; animation: sd-pulse 2s ease-out infinite; }
+@keyframes sd-pulse { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sd-pulse { animation: none; opacity: 0.3; } }
 .sd-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
 .sd-card { flex-shrink: 0; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; font-size: 13px; line-height: 1.5; }
 .sd-card p + .sd-label { margin-top: 10px; }
@@ -4728,4 +4732,48 @@ body:has(.ss-overlay) .main { overflow: hidden; }
   .sd-body { display: flex; flex-direction: column; overflow-y: auto; touch-action: pan-y; }
   .sd-map { height: 300px; flex-shrink: 0; }
   .sd-side { overflow: visible; }
+}
+
+.sd-grow { flex: 1; min-height: 0; }
+.sd-ana p + p { margin-top: 6px; }
+.sd-ana strong { color: var(--text-1); font-weight: 600; }
+.sd-steps { margin: 6px 0 0 18px; }
+.sd-steps li { margin-top: 3px; }
+.sd-two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+.sd-chart-card { flex: 1; min-height: 240px; display: flex; flex-direction: column; }
+.sd-chart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sd-chips { display: flex; gap: 6px; }
+.sd-chip { height: 28px; padding: 0 12px; border-radius: 999px; background: transparent; border: 1px solid var(--border); color: var(--text-2); font-family: var(--font); font-size: 11px; font-weight: 600; cursor: pointer; }
+.sd-chip-on { color: var(--blue); border-color: rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.10); }
+.sd-chart-box { position: relative; flex: 1; min-height: 150px; }
+.sd-chart-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 12px; color: var(--text-3); font-size: 12px; font-weight: 600; }
+.sd-cap { margin-top: 4px; font-size: 10px; color: var(--text-3); }
+@media (max-width: 900px) {
+  .sd-two { grid-template-columns: 1fr; }
+  .sd-chart-card { min-height: 280px; flex: none; }
+}
+
+/* Station detail: compact so the panel fits without scrolling */
+.sd-side { gap: 8px; }
+.sd-card { padding: 10px 14px; }
+.sd-reading { font-size: 28px; }
+.sd-chart-card { flex: 1 1 0; min-height: 190px; }
+.sd-chart-box { min-height: 100px; }
+.sd-two .sd-kv { padding: 1px 0; }
+
+/* Station detail, manual station: note card where the live trend chart sits */
+.sd-nosensor-box {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; padding: 16px 12px; text-align: center;
+  border: 1px dashed rgba(255,255,255,0.14); border-radius: var(--radius-sm);
+}
+.sd-nosensor-box svg { width: 44px; height: 44px; color: var(--text-3); margin-bottom: 8px; }
+.sd-nosensor-box strong { font-size: 18px; font-weight: 600; }
+.sd-nosensor-box span { font-size: 14px; color: var(--text-3); }
+.sd-nosensor-box .sd-nosensor-date {
+  margin-top: 10px; padding: 4px 14px; font-size: 13px; color: var(--text-2);
+  border: 1px solid var(--border); border-radius: 999px;
+}
+@media (max-width: 900px) {
+  .sd-chart-card.sd-nosensor { flex: none; min-height: 160px; }
 }

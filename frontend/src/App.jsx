@@ -7544,6 +7544,11 @@ const waterChartOptions = useMemo(() => ({
                 coords={`${fmtCoord(f.lat)}, ${fmtCoord(f.lng)}`}
                 isLight={baseMapIsLight}
                 tiles={<><BaseMapLayers mapId={baseMapId} /><HideLeafletPrefix /></>}
+                TrendChart={TrendChart}
+                unitPref={user.unit_preference}
+                thresholdsLoaded={thresholdsLoaded}
+                sirenOn={!!sirens[f.id]}
+                fetchJson={(path) => authFetch(`${API_BASE}${path}`, { headers: { Authorization: `Bearer ${token}` } }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })}
                 onBack={() => setStatusView({ focus: f.id })}
                 onClose={() => setStatusView(null)}
               />

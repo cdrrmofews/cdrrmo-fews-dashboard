@@ -1528,6 +1528,34 @@ def update_manual_unit(device_id: str, req: UpdateManualUnitRequest, admin=Depen
         cur.close()
         release_db(conn)
 
+# Date of a manual station's latest logged status change. Any signed-in user; no names are returned.
+@app.get("/manual-units/{device_id}/last-status-change")
+def manual_last_status_change(device_id: str, user=Depends(get_current_user)):
+    conn = get_db()
+    cur  = conn.cursor()
+    try:
+        cur.execute("SELECT name, location, status FROM manual_fews_units WHERE device_id = %s", (device_id,))
+        unit = cur.fetchone()
+        if not unit:
+            raise HTTPException(status_code=404, detail="Manual unit not found")
+
+        # Same wording that update_manual_unit writes to system_logs
+        cur.execute("""
+            SELECT message, timestamp FROM system_logs
+            WHERE station = 'Manual FEWS' AND type = 'system' AND starts_with(message, %s)
+            ORDER BY timestamp DESC
+            LIMIT 1
+        """, (f"Manual {unit['name']} ({unit['location']}) status changed from ",))
+        row = cur.fetchone()
+
+        # If the log disagrees with the current status (edited in SQL), show no date
+        if not row or f" to {unit['status'].capitalize()} by " not in row["message"]:
+            return {"changed_at": None}
+        return {"changed_at": row["timestamp"].isoformat()}
+    finally:
+        cur.close()
+        release_db(conn)
+
 # --- SIREN CONTROL ---
 
 @app.post("/siren/{device_id}")
